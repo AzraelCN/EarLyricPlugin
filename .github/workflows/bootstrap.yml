@@ -27,13 +27,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
           git rm -f .github/workflows/bootstrap.yml || true
           git add -A
           if git diff --cached --quiet; then
             echo "no changes to commit"
           else
             git commit -m "Add EarLyric plugin v2.5.0 source [skip ci]"
-            git push
+            git push origin main
           fi
 
       - name: Build package and create GitHub Release
