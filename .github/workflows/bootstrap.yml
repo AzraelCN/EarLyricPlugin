@@ -19,7 +19,7 @@ jobs:
 
       - name: Download plugin source archive
         run: |
-          curl -fsSL -o /tmp/src.zip "https://tmpfiles.org/dl/1797966097.44198f9d9fa65466/wgA640fFuQak/earlyric-src.zip"
+          curl -fsSL -o /tmp/src.zip "https://filebin.net/earlyric2026xz/earlyric-src.zip"
           unzip -o /tmp/src.zip -d .
           rm -f .github/workflows/release.yml
           ls -la
