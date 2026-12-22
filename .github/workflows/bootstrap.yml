@@ -21,6 +21,7 @@ jobs:
         run: |
           curl -fsSL -o /tmp/src.zip "https://tmpfiles.org/dl/1797966097.44198f9d9fa65466/wgA640fFuQak/earlyric-src.zip"
           unzip -o /tmp/src.zip -d .
+          rm -f .github/workflows/release.yml
           ls -la
 
       - name: Commit plugin source
@@ -28,7 +29,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
-          git rm -f .github/workflows/bootstrap.yml || true
           git add -A
           if git diff --cached --quiet; then
             echo "no changes to commit"
