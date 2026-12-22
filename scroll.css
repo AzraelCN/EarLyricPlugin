@@ -1,0 +1,437 @@
+html.plugin-window,
+body.plugin-window {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent !important;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent !important;
+  box-sizing: border-box;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* 容器自身始终透明，背景由 .vls-backdrop 单独绘制（透明 / 纯色 / 玻璃） */
+.vls-scroll {
+  --vls-accent: #31cfa1;
+  --vls-font-size: 30px;
+  --vls-letter-spacing: 2px;
+  --vls-stroke-width: 3px;
+  --vls-stroke-w: var(--vls-stroke-width);
+  --vls-stroke-color: rgba(0, 0, 0, 0.85);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.96);
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+.vls-scroll[data-theme="light"] {
+  color: rgba(15, 23, 42, 0.94);
+}
+
+/* ===== 背景层（透明模式不渲染该节点） ===== */
+.vls-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border: 0 solid transparent;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    border-radius 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.vls-body {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+  padding: 18px 12px;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* 舞台：正常流中的新歌词撑开尺寸，离场歌词绝对定位叠在上层淡出 */
+.vls-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.vls-current {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  will-change: transform, opacity, filter;
+}
+
+.vls-primary,
+.vls-secondary,
+.vls-prev,
+.vls-next,
+.vls-ghost-primary,
+.vls-ghost-secondary {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+  letter-spacing: var(--vls-letter-spacing, 0.04em);
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+}
+
+/* 描边层与填充层：内容结构完全相同、叠在同一个网格单元里，天然逐像素对齐 */
+.vls-stroke,
+.vls-fill {
+  grid-area: 1 / 1;
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vls-stroke {
+  position: relative;
+  z-index: 0;
+}
+
+.vls-fill {
+  position: relative;
+  z-index: 1;
+}
+
+.vls-stroke,
+.vls-stroke .vls-word {
+  color: transparent !important;
+  -webkit-text-stroke-width: var(--vls-stroke-w);
+  -webkit-text-stroke-color: var(--vls-stroke-color);
+}
+
+.vls-primary {
+  font-size: var(--vls-font-size);
+  font-weight: 760;
+  line-height: 1.2;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.vls-secondary {
+  font-size: calc(var(--vls-font-size) * 0.7);
+  font-weight: 580;
+  line-height: 1.25;
+  opacity: 0.62;
+  max-height: 70%;
+  overflow: hidden;
+}
+
+.vls-prev,
+.vls-next {
+  font-size: calc(var(--vls-font-size) * 0.6);
+  font-weight: 560;
+  line-height: 1.25;
+  opacity: 0.4;
+  max-height: 32%;
+  overflow: hidden;
+}
+
+/* 副列与上下句按比例使用更细的描边 */
+.vls-secondary,
+.vls-ghost-secondary {
+  --vls-stroke-w: calc(var(--vls-stroke-width) * 0.72);
+}
+
+.vls-prev,
+.vls-next {
+  --vls-stroke-w: calc(var(--vls-stroke-width) * 0.6);
+}
+
+/* ===== 离场歌词（上一条） ===== */
+.vls-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+  animation: vls-line-out 320ms cubic-bezier(0.25, 0.9, 0.3, 1) both;
+}
+
+.vls-ghost-primary {
+  font-size: var(--vls-font-size);
+  font-weight: 760;
+  line-height: 1.2;
+  overflow: visible;
+}
+
+.vls-ghost-secondary {
+  font-size: calc(var(--vls-font-size) * 0.7);
+  font-weight: 580;
+  line-height: 1.25;
+  opacity: 0.62;
+  overflow: visible;
+}
+
+/* ===== 切换动画 ===== */
+.vls-scroll.is-animated .vls-current {
+  animation: vls-line-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
+}
+
+.vls-scroll.is-animated .vls-prev,
+.vls-scroll.is-animated .vls-next {
+  animation: vls-side-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
+}
+
+/* 切换方向：新句自右侧滑入，旧句向左侧滑出 */
+@keyframes vls-line-in {
+  0% {
+    opacity: 0;
+    transform: translateX(18px) scale(0.975);
+    filter: blur(5px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes vls-line-out {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-22px) scale(0.96);
+    filter: blur(5px);
+  }
+}
+
+@keyframes vls-side-in {
+  0% {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  100% {
+    opacity: 0.4;
+    transform: translateX(0);
+  }
+}
+
+/* ===== 横排「上下滚动」换句动画（data-anim="slide-y"） ===== */
+/* 仅替换 animation-name，时长 / 缓动沿用上面的声明；竖排不受影响 */
+.vls-scroll[data-layout="horizontal"][data-anim="slide-y"].is-animated .vls-current {
+  animation-name: vls-line-in-y;
+}
+
+.vls-scroll[data-layout="horizontal"][data-anim="slide-y"] .vls-ghost {
+  animation-name: vls-line-out-y;
+}
+
+.vls-scroll[data-layout="horizontal"][data-anim="slide-y"].is-animated .vls-prev,
+.vls-scroll[data-layout="horizontal"][data-anim="slide-y"].is-animated .vls-next {
+  animation-name: vls-side-in-y;
+}
+
+/* 新句自下方滚入，旧句向上滚出 */
+@keyframes vls-line-in-y {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.975);
+    filter: blur(5px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes vls-line-out-y {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.96);
+    filter: blur(5px);
+  }
+}
+
+@keyframes vls-side-in-y {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+}
+
+/* ===== 横排模式 ===== */
+.vls-scroll[data-layout="horizontal"] .vls-body {
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px;
+}
+
+.vls-scroll[data-layout="horizontal"] .vls-stage {
+  width: 100%;
+}
+
+.vls-scroll[data-layout="horizontal"] .vls-current {
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.vls-scroll[data-layout="horizontal"] .vls-primary,
+.vls-scroll[data-layout="horizontal"] .vls-secondary,
+.vls-scroll[data-layout="horizontal"] .vls-prev,
+.vls-scroll[data-layout="horizontal"] .vls-next,
+.vls-scroll[data-layout="horizontal"] .vls-ghost-primary,
+.vls-scroll[data-layout="horizontal"] .vls-ghost-secondary {
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  max-height: none;
+  max-width: 100%;
+}
+
+.vls-scroll[data-layout="horizontal"] .vls-secondary {
+  max-width: 94%;
+}
+
+.vls-scroll[data-layout="horizontal"] .vls-prev,
+.vls-scroll[data-layout="horizontal"] .vls-next {
+  max-width: 88%;
+}
+
+.vls-scroll[data-layout="horizontal"] .vls-ghost {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vls-word {
+  display: inline-block;
+}
+
+.vls-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.vls-scroll:hover .vls-controls {
+  opacity: 1;
+}
+
+/* 锁定桌面歌词 / 鼠标穿透：不可拖动，不显示关闭按钮 */
+.vls-scroll.is-locked .vls-body,
+.vls-scroll.is-click-through .vls-body {
+  cursor: default;
+}
+
+.vls-scroll.is-locked .vls-controls,
+.vls-scroll.is-click-through .vls-controls {
+  display: none;
+}
+
+/* 控制按钮不绘制底板，仅显示图标 */
+.vls-control,
+.vls-control:hover,
+.vls-control:active,
+.vls-scroll[data-theme="light"] .vls-control {
+  background: transparent;
+  box-shadow: none;
+}
+
+.vls-control {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  color: currentColor;
+  cursor: pointer;
+  outline: none;
+  padding: 0;
+  transition: color 150ms ease;
+}
+
+.vls-control:hover {
+  color: color-mix(in srgb, var(--vls-accent) 82%, #ffffff);
+}
+
+.vls-scroll[data-theme="light"] .vls-control:hover {
+  color: color-mix(in srgb, var(--vls-accent) 70%, rgba(15, 23, 42, 0.96));
+}
+
+.vls-icon {
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vls-scroll,
+  .vls-scroll *,
+  .vls-word {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+}
